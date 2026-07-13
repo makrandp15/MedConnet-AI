@@ -15,8 +15,7 @@ __pycache__/
 .Python
 
 # Virtual Environments
-.venv/
-venv/
+backend/venv/
 ENV/
 env/
 
