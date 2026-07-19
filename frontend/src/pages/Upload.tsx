@@ -115,7 +115,7 @@ export default function Upload() {
             "relative flex flex-col items-center justify-center p-12 border-2 border-dashed rounded-2xl transition-all duration-200",
             !file ? "cursor-pointer hover:bg-slate-50" : "",
             isDragging ? "border-primary-500 bg-primary-50" : "border-slate-300",
-            error ? "border-red-400 bg-red-50" : ""
+            error ? "border-secondary-400 bg-secondary-50" : ""
           )}
         >
           <input
@@ -173,9 +173,9 @@ export default function Upload() {
 
         {error && (
           <motion.div 
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="flex items-center gap-2 mt-4 text-red-600 bg-red-50 p-3 rounded-lg text-sm"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="flex items-center gap-2 mt-4 text-secondary-600 bg-secondary-50 p-3 rounded-lg text-sm"
           >
             <AlertCircle className="w-4 h-4 shrink-0" />
             <p>{error}</p>

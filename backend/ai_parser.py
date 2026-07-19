@@ -21,6 +21,7 @@ JSON_SCHEMA = """
     "reportType": "string"
   },
   "summary": "string",
+  "mostImportantFinding": "string",
   "results": [
     {
       "name": "string",
@@ -55,9 +56,10 @@ def parse_medical_text_to_json(raw_text: str) -> dict:
     1. If the Raw Medical Report Text is empty, or if it explicitly says "Error extracting text...", DO NOT invent or hallucinate data. Instead, return an empty string for all fields, and write "Error: Could not read text from document" in the summary.
     2. If a field is not found in the text, leave it as an empty string or empty array.
     3. Ensure "status" is one of: "normal", "low", "high", or "abnormal".
-    4. Generate a helpful summary based on the results.
-    5. Generate a few actionable recommendations.
-    6. Generate definitions for complex medical terms found in the text (max 3).
+    4. Generate a brief summary (maximum 3 to 4 sentences). Write the summary in very simple, plain English that an elderly person with no medical background can easily understand. Avoid all medical jargon.
+    5. Generate a short 'mostImportantFinding' sentence summarizing the most critical aspect to pay attention to.
+    6. Generate a few actionable recommendations.
+    7. Generate definitions for complex medical terms found in the text (max 3).
 
     Raw Medical Report Text:
     {raw_text}
