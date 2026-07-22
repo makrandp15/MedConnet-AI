@@ -1,9 +1,9 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { 
-  Download, RefreshCw, User, Calendar, Stethoscope, 
-  Activity, AlertTriangle, CheckCircle2, ChevronRight, 
-  Info, FileText, Lightbulb
+import {
+  Download, RefreshCw, User, Calendar, Stethoscope,
+  Activity, AlertTriangle, CheckCircle2, ChevronRight,
+  Info, FileText, Lightbulb, BarChart3
 } from 'lucide-react';
 import { cn } from '../utils/utils';
 
@@ -16,7 +16,8 @@ const DEFAULT_DATA = {
     doctor: "Dr. Sarah Miller",
     reportType: "Comprehensive Metabolic Panel & CBC"
   },
-  summary: "Your blood test indicates mostly normal parameters. However, your Vitamin D levels are lower than the recommended range, and your LDL Cholesterol is slightly elevated. All other metabolic markers are functioning optimally.",
+  summary: "Your blood test looks mostly good and healthy. Your Vitamin D is a little low, and your cholesterol is slightly high. Please talk to your doctor about easy ways to improve these.",
+  mostImportantFinding: "Your Vitamin D and LDL Cholesterol levels need some attention.",
   results: [
     { name: "Hemoglobin", value: "14.2", unit: "g/dL", range: "13.8 - 17.2", status: "normal" },
     { name: "Vitamin D (25-OH)", value: "18", unit: "ng/mL", range: "20.0 - 50.0", status: "low" },
@@ -41,10 +42,10 @@ export default function Results() {
   const location = useLocation();
   const extractedText = location.state?.extractedText || "No text extracted from the document.";
   const extractedData = location.state?.extractedData;
-  
+
   // Use extracted AI data if available, otherwise fallback to mock data
   const rawData = extractedData || DEFAULT_DATA;
-  
+
   const MOCK_DATA = {
     patient: {
       name: rawData.patient?.name || "Unknown",
@@ -54,15 +55,22 @@ export default function Results() {
       reportType: rawData.patient?.reportType || "Unknown"
     },
     summary: rawData.error ? `Error: ${rawData.error}` : (rawData.summary || "No summary available."),
+    mostImportantFinding: rawData.mostImportantFinding || "Please review your results carefully.",
     results: rawData.results || [],
     recommendations: rawData.recommendations || [],
     terms: rawData.terms || []
   };
 
+  const totalTests = MOCK_DATA.results.length;
+  const abnormalResults = MOCK_DATA.results.filter((r: any) => r.status !== 'normal');
+  const normalResults = MOCK_DATA.results.filter((r: any) => r.status === 'normal');
+  const abnormalTests = abnormalResults.length;
+  const normalTests = normalResults.length;
+
   return (
     <div className="flex-1 bg-slate-50 py-8">
       <div className="container mx-auto px-4 max-w-6xl">
-        
+
         {/* Header Actions */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
           <div>
@@ -70,14 +78,14 @@ export default function Results() {
             <p className="text-slate-500">Report generated on {new Date().toLocaleDateString()}</p>
           </div>
           <div className="flex gap-3 w-full sm:w-auto">
-            <button 
+            <button
               onClick={() => navigate('/upload')}
               className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors font-medium"
             >
               <RefreshCw className="w-4 h-4" />
               Analyze Another
             </button>
-            <button 
+            <button
               className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium shadow-sm"
             >
               <Download className="w-4 h-4" />
@@ -87,12 +95,46 @@ export default function Results() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          
+
           {/* Left Column (Main Content) */}
           <div className="lg:col-span-2 space-y-6">
-            
+
+            {/* Report Overview Section */}
+            <motion.section
+              initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}
+              className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200"
+            >
+              <div className="flex items-center gap-2 mb-6">
+                <BarChart3 className="w-5 h-5 text-secondary-500" />
+                <h2 className="text-sm font-bold uppercase tracking-wider text-slate-600">Your Report Overview</h2>
+              </div>
+
+              <div className="grid grid-cols-3 gap-4 mb-8">
+                <div className="border border-slate-200 rounded-xl p-4 flex flex-col justify-center">
+                  <span className="text-3xl font-bold text-slate-800 mb-1">{totalTests}</span>
+                  <span className="text-sm text-slate-500 font-medium">Tests</span>
+                </div>
+                <div className="border border-slate-200 rounded-xl p-4 flex flex-col justify-center">
+                  <span className="text-3xl font-bold text-accent-500 mb-1">{abnormalTests}</span>
+                  <span className="text-sm text-slate-500 font-medium">Attention</span>
+                </div>
+                <div className="border border-slate-200 rounded-xl p-4 flex flex-col justify-center">
+                  <span className="text-3xl font-bold text-primary-600 mb-1">{normalTests}</span>
+                  <span className="text-sm text-slate-500 font-medium">Normal</span>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <div className="mt-1 w-4 h-4 rounded-full bg-secondary-500 shadow-sm shrink-0"></div>
+                <div>
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-slate-600 mb-1">Most Important Finding</h3>
+                  <p className="text-slate-800 font-medium text-lg">{MOCK_DATA.mostImportantFinding}</p>
+                </div>
+              </div>
+            </motion.section>
+
             {/* AI Summary Card */}
-            <motion.section 
+            <motion.section
               initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
               className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200"
             >
@@ -105,78 +147,102 @@ export default function Results() {
               </p>
             </motion.section>
 
-            {/* Extracted Text Section */}
-            <motion.section 
-              initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}
-              className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200"
-            >
-              <div className="flex items-center gap-2 mb-4 text-primary-600">
-                <FileText className="w-6 h-6" />
-                <h2 className="text-xl font-bold text-slate-900">Extracted Raw Text</h2>
-              </div>
-              <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 max-h-96 overflow-y-auto">
-                <pre className="text-slate-700 text-sm whitespace-pre-wrap font-sans">
-                  {extractedText}
-                </pre>
-              </div>
-            </motion.section>
 
-            {/* Test Results Table */}
-            <motion.section 
-              initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
+            {/* Detailed Results (Grouped) */}
+            <motion.section
+              initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }}
               className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden"
             >
               <div className="p-6 border-b border-slate-100 flex items-center gap-2">
                 <FileText className="w-6 h-6 text-primary-600" />
                 <h2 className="text-xl font-bold text-slate-900">Detailed Results</h2>
               </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-slate-50 text-slate-500 text-sm">
-                      <th className="p-4 font-medium border-b border-slate-100">Biomarker</th>
-                      <th className="p-4 font-medium border-b border-slate-100">Result</th>
-                      <th className="p-4 font-medium border-b border-slate-100 hidden sm:table-cell">Reference Range</th>
-                      <th className="p-4 font-medium border-b border-slate-100">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {MOCK_DATA.results.map((result, idx) => {
-                      const isAbnormal = result.status !== 'normal';
-                      return (
-                        <tr key={idx} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
-                          <td className="p-4 font-medium text-slate-900">{result.name}</td>
-                          <td className="p-4">
-                            <span className={cn(
-                              "text-lg font-bold",
-                              isAbnormal ? "text-red-600" : "text-slate-900"
-                            )}>
-                              {result.value}
-                            </span>
-                            <span className="text-slate-500 text-sm ml-1">{result.unit}</span>
-                          </td>
-                          <td className="p-4 text-slate-500 hidden sm:table-cell">{result.range}</td>
-                          <td className="p-4">
-                            <div className={cn(
-                              "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold capitalize",
-                              isAbnormal 
-                                ? "bg-red-50 text-red-700 border border-red-100" 
-                                : "bg-emerald-50 text-emerald-700 border border-emerald-100"
-                            )}>
-                              {isAbnormal ? <AlertTriangle className="w-3 h-3" /> : <CheckCircle2 className="w-3 h-3" />}
-                              {result.status}
-                            </div>
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
+
+              <div className="p-6 space-y-8">
+                {/* Needs Attention Group */}
+                {abnormalResults.length > 0 && (
+                  <div>
+                    <h3 className="flex items-center gap-2 text-lg font-bold text-slate-800 mb-4">
+                      <div className="w-3 h-3 rounded-full bg-secondary-500 shadow-sm"></div>
+                      Abnormal Results
+                    </h3>
+                    <div className="border border-slate-200 rounded-xl overflow-x-auto">
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr className="bg-slate-50 text-slate-500 text-sm">
+                            <th className="p-4 font-medium border-b border-slate-100">Biomarker</th>
+                            <th className="p-4 font-medium border-b border-slate-100">Result</th>
+                            <th className="p-4 font-medium border-b border-slate-100 hidden sm:table-cell">Reference Range</th>
+                            <th className="p-4 font-medium border-b border-slate-100">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {abnormalResults.map((result: any, idx: number) => (
+                            <tr key={idx} className="bg-red-50/30 hover:bg-red-50/50 transition-colors">
+                              <td className="p-4 font-medium text-slate-900">{result.name}</td>
+                              <td className="p-4">
+                                <span className="text-lg font-bold text-red-600">{result.value}</span>
+                                <span className="text-slate-500 text-sm ml-1">{result.unit}</span>
+                              </td>
+                              <td className="p-4 text-slate-500 hidden sm:table-cell">{result.range}</td>
+                              <td className="p-4">
+                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold capitalize bg-red-50 text-red-700 border border-red-100">
+                                  <AlertTriangle className="w-3 h-3" />
+                                  {result.status}
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {/* Normal Range Group */}
+                {normalResults.length > 0 && (
+                  <div>
+                    <h3 className="flex items-center gap-2 text-lg font-bold text-slate-800 mb-4">
+                      <div className="w-3 h-3 rounded-full bg-emerald-500 shadow-sm"></div>
+                      Within Normal Range ({normalResults.length})
+                    </h3>
+                    <div className="border border-slate-200 rounded-xl overflow-x-auto">
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr className="bg-slate-50 text-slate-500 text-sm">
+                            <th className="p-4 font-medium border-b border-slate-100">Biomarker</th>
+                            <th className="p-4 font-medium border-b border-slate-100">Result</th>
+                            <th className="p-4 font-medium border-b border-slate-100 hidden sm:table-cell">Reference Range</th>
+                            <th className="p-4 font-medium border-b border-slate-100">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {normalResults.map((result: any, idx: number) => (
+                            <tr key={idx} className="bg-slate-50/50 hover:bg-slate-100/50 transition-colors">
+                              <td className="p-4 font-medium text-slate-900">{result.name}</td>
+                              <td className="p-4">
+                                <span className="text-lg font-bold text-slate-900">{result.value}</span>
+                                <span className="text-slate-500 text-sm ml-1">{result.unit}</span>
+                              </td>
+                              <td className="p-4 text-slate-500 hidden sm:table-cell">{result.range}</td>
+                              <td className="p-4">
+                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold capitalize bg-emerald-50 text-emerald-700 border border-emerald-100">
+                                  <CheckCircle2 className="w-3 h-3" />
+                                  {result.status}
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
               </div>
             </motion.section>
 
             {/* Recommendations */}
-            <motion.section 
+            <motion.section
               initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
               className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200"
             >
@@ -199,14 +265,14 @@ export default function Results() {
                 <p><strong>Disclaimer:</strong> This AI-generated analysis is for informational purposes only and does not replace professional medical advice. Always consult your healthcare provider.</p>
               </div>
             </motion.section>
-            
+
           </div>
 
           {/* Right Column (Sidebar) */}
           <div className="space-y-6">
-            
+
             {/* Patient Info */}
-            <motion.section 
+            <motion.section
               initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }}
               className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200"
             >
@@ -243,7 +309,7 @@ export default function Results() {
             </motion.section>
 
             {/* Glossary / Terms */}
-            <motion.section 
+            <motion.section
               initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 }}
               className="bg-primary-900 text-white rounded-2xl p-6 shadow-sm"
             >
