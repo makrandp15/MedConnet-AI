@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FileUp, FileSearch, BrainCircuit, Sparkles, CheckCircle2 } from 'lucide-react';
 
@@ -13,25 +13,55 @@ const STAGES = [
 
 export default function Processing() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const taskId = location.state?.taskId;
   const [currentStage, setCurrentStage] = useState(0);
 
   useEffect(() => {
-    let timeoutId: NodeJS.Timeout;
+    if (!taskId) {
+      // If no task ID, something went wrong or direct navigation, go back
+      navigate('/');
+      return;
+    }
 
-    const runStages = async () => {
-      for (let i = 0; i < STAGES.length; i++) {
-        setCurrentStage(i);
-        await new Promise(resolve => {
-          timeoutId = setTimeout(resolve, STAGES[i].duration);
-        });
+    let isMounted = true;
+    let pollInterval: NodeJS.Timeout;
+
+    const pollTask = async () => {
+      try {
+        const res = await fetch(`http://localhost:8000/task/${taskId}`);
+        if (!res.ok) throw new Error('Failed to fetch task status');
+        const data = await res.json();
+        
+        if (!isMounted) return;
+
+        if (data.status === 'completed') {
+           clearInterval(pollInterval);
+           setCurrentStage(STAGES.length - 1);
+           setTimeout(() => {
+             navigate('/results', { state: { extractedText: data.text, extractedData: data.data } });
+           }, 1000);
+        } else if (data.status === 'error') {
+           clearInterval(pollInterval);
+           alert('Error processing file: ' + data.error);
+           navigate('/');
+        } else {
+           // Still processing, visually increment stage but stop before the last one
+           setCurrentStage(prev => Math.min(prev + 1, STAGES.length - 2));
+        }
+      } catch (err) {
+        console.error(err);
       }
-      navigate('/results');
     };
 
-    runStages();
+    pollInterval = setInterval(pollTask, 2000);
+    pollTask(); // initial check
 
-    return () => clearTimeout(timeoutId);
-  }, [navigate]);
+    return () => {
+      isMounted = false;
+      clearInterval(pollInterval);
+    };
+  }, [taskId, navigate]);
 
   const CurrentIcon = STAGES[currentStage].icon;
 

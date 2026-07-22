@@ -58,15 +58,32 @@ export default function Upload() {
     }
   };
 
-  const handleUpload = () => {
+  const handleUpload = async () => {
     if (!file) return;
     setIsUploading(true);
+    setError(null);
     
-    // Mock upload delay then redirect to processing
-    setTimeout(() => {
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    try {
+      const response = await fetch('http://localhost:8000/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || 'Upload failed');
+      }
+      
+      const data = await response.json();
       setIsUploading(false);
-      navigate('/processing');
-    }, 1500);
+      navigate('/processing', { state: { taskId: data.task_id } });
+    } catch (err: any) {
+      setIsUploading(false);
+      setError(err.message || 'An error occurred during upload.');
+    }
   };
 
   const removeFile = () => {

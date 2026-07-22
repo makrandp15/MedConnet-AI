@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
   Download, RefreshCw, User, Calendar, Stethoscope, 
@@ -7,8 +7,8 @@ import {
 } from 'lucide-react';
 import { cn } from '../utils/utils';
 
-// Mock Data
-const MOCK_DATA = {
+// Default Mock Data
+const DEFAULT_DATA = {
   patient: {
     name: "Alex Johnson",
     age: "34",
@@ -38,6 +38,26 @@ const MOCK_DATA = {
 
 export default function Results() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const extractedText = location.state?.extractedText || "No text extracted from the document.";
+  const extractedData = location.state?.extractedData;
+  
+  // Use extracted AI data if available, otherwise fallback to mock data
+  const rawData = extractedData || DEFAULT_DATA;
+  
+  const MOCK_DATA = {
+    patient: {
+      name: rawData.patient?.name || "Unknown",
+      age: rawData.patient?.age || "Unknown",
+      date: rawData.patient?.date || "Unknown",
+      doctor: rawData.patient?.doctor || "Unknown",
+      reportType: rawData.patient?.reportType || "Unknown"
+    },
+    summary: rawData.error ? `Error: ${rawData.error}` : (rawData.summary || "No summary available."),
+    results: rawData.results || [],
+    recommendations: rawData.recommendations || [],
+    terms: rawData.terms || []
+  };
 
   return (
     <div className="flex-1 bg-slate-50 py-8">
@@ -83,6 +103,22 @@ export default function Results() {
               <p className="text-slate-700 leading-relaxed text-lg">
                 {MOCK_DATA.summary}
               </p>
+            </motion.section>
+
+            {/* Extracted Text Section */}
+            <motion.section 
+              initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}
+              className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200"
+            >
+              <div className="flex items-center gap-2 mb-4 text-primary-600">
+                <FileText className="w-6 h-6" />
+                <h2 className="text-xl font-bold text-slate-900">Extracted Raw Text</h2>
+              </div>
+              <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 max-h-96 overflow-y-auto">
+                <pre className="text-slate-700 text-sm whitespace-pre-wrap font-sans">
+                  {extractedText}
+                </pre>
+              </div>
             </motion.section>
 
             {/* Test Results Table */}
