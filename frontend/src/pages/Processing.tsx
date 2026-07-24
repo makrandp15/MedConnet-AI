@@ -25,7 +25,7 @@ export default function Processing() {
     }
 
     let isMounted = true;
-    let pollInterval: NodeJS.Timeout;
+    let pollInterval: ReturnType<typeof setInterval>;
 
     const pollTask = async () => {
       try {
@@ -39,7 +39,7 @@ export default function Processing() {
            clearInterval(pollInterval);
            setCurrentStage(STAGES.length - 1);
            setTimeout(() => {
-             navigate('/results', { state: { extractedText: data.text, extractedData: data.data } });
+             navigate('/results', { state: { extractedText: data.text, extractedData: data.data, taskId: taskId } });
            }, 1000);
         } else if (data.status === 'error') {
            clearInterval(pollInterval);
@@ -66,7 +66,7 @@ export default function Processing() {
   const CurrentIcon = STAGES[currentStage].icon;
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center p-4 bg-slate-50 min-h-[calc(100vh-64px)]">
+    <div className="flex-1 flex flex-col items-center justify-center p-4 bg-transparent min-h-[calc(100vh-64px)]">
       <div className="w-full max-w-md">
         <div className="flex flex-col items-center justify-center mb-12 relative h-32">
           <AnimatePresence mode="wait">

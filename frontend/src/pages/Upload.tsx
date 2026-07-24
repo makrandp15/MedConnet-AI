@@ -95,7 +95,7 @@ export default function Upload() {
   };
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center p-4 bg-slate-50 min-h-[calc(100vh-64px)]">
+    <div className="flex-1 flex flex-col items-center justify-center p-4 bg-transparent min-h-[calc(100vh-64px)]">
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}

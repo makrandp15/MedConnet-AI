@@ -3,9 +3,11 @@ import { motion } from 'framer-motion';
 import {
   Download, RefreshCw, User, Calendar, Stethoscope,
   Activity, AlertTriangle, CheckCircle2, ChevronRight,
-  Info, FileText, Lightbulb, BarChart3
+  Info, FileText, Lightbulb, BarChart3, Save
 } from 'lucide-react';
-import { cn } from '../utils/utils';
+import { useAuth } from '../context/AuthContext';
+import api from '../utils/api';
+import { useState } from 'react';
 
 // Default Mock Data
 const DEFAULT_DATA = {
@@ -40,8 +42,31 @@ const DEFAULT_DATA = {
 export default function Results() {
   const navigate = useNavigate();
   const location = useLocation();
-  const extractedText = location.state?.extractedText || "No text extracted from the document.";
   const extractedData = location.state?.extractedData;
+  const taskId = location.state?.taskId;
+  const { isAuthenticated } = useAuth();
+  const [isSaved, setIsSaved] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const handleSave = async () => {
+    if (!isAuthenticated) {
+      navigate('/register', { state: { taskId, from: location.pathname } });
+      return;
+    }
+    
+    if (!taskId) return;
+    
+    setIsSaving(true);
+    try {
+      await api.post(`/api/tasks/${taskId}/claim`);
+      setIsSaved(true);
+    } catch (err) {
+      console.error('Failed to claim report', err);
+      alert('Failed to save report. It might already be claimed.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   // Use extracted AI data if available, otherwise fallback to mock data
   const rawData = extractedData || DEFAULT_DATA;
@@ -68,7 +93,7 @@ export default function Results() {
   const normalTests = normalResults.length;
 
   return (
-    <div className="flex-1 bg-slate-50 py-8">
+    <div className="flex-1 bg-transparent py-8">
       <div className="container mx-auto px-4 max-w-6xl">
 
         {/* Header Actions */}
@@ -77,7 +102,32 @@ export default function Results() {
             <h1 className="text-3xl font-bold text-slate-900">Analysis Results</h1>
             <p className="text-slate-500">Report generated on {new Date().toLocaleDateString()}</p>
           </div>
-          <div className="flex gap-3 w-full sm:w-auto">
+          <div className="flex flex-wrap gap-3 w-full sm:w-auto">
+            {!isAuthenticated && !isSaved && taskId && (
+              <button
+                onClick={handleSave}
+                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-amber-100 text-amber-700 border border-amber-200 rounded-lg hover:bg-amber-200 transition-colors font-medium shadow-sm"
+              >
+                <Save className="w-4 h-4" />
+                Save to Account
+              </button>
+            )}
+            {isAuthenticated && !isSaved && taskId && (
+               <button
+                onClick={handleSave}
+                disabled={isSaving}
+                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg hover:bg-emerald-200 transition-colors font-medium shadow-sm disabled:opacity-70"
+              >
+                <Save className="w-4 h-4" />
+                {isSaving ? 'Saving...' : 'Save Report'}
+              </button>
+            )}
+            {isSaved && (
+               <div className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-slate-100 text-emerald-600 rounded-lg font-medium border border-slate-200">
+                <CheckCircle2 className="w-4 h-4" />
+                Saved
+              </div>
+            )}
             <button
               onClick={() => navigate('/upload')}
               className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors font-medium"
@@ -251,7 +301,7 @@ export default function Results() {
                 <h2 className="text-xl font-bold text-slate-900">Actionable Recommendations</h2>
               </div>
               <ul className="space-y-4">
-                {MOCK_DATA.recommendations.map((rec, idx) => (
+                {MOCK_DATA.recommendations.map((rec: string, idx: number) => (
                   <li key={idx} className="flex items-start gap-3">
                     <div className="mt-1 bg-amber-100 text-amber-700 p-1 rounded-full shrink-0">
                       <ChevronRight className="w-4 h-4" />
@@ -318,7 +368,7 @@ export default function Results() {
                 Medical Dictionary
               </h3>
               <div className="space-y-4">
-                {MOCK_DATA.terms.map((item, idx) => (
+                {MOCK_DATA.terms.map((item: any, idx: number) => (
                   <div key={idx} className="border-b border-primary-800 pb-4 last:border-0 last:pb-0">
                     <h4 className="font-semibold text-primary-200 mb-1">{item.term}</h4>
                     <p className="text-sm text-primary-100/80 leading-relaxed">{item.definition}</p>

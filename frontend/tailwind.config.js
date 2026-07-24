@@ -8,17 +8,17 @@ export default {
     extend: {
       colors: {
         primary: {
-          50: '#effaf8',
-          100: '#d5f2ec',
-          200: '#b0e5db',
-          300: '#81d1c3',
-          400: '#6bcbb8',
-          500: '#48b8a3',
-          600: '#6bcbb8', // Exact mint green used in UI for primary actions
-          700: '#2c8f7d',
-          800: '#267365',
-          900: '#215d52',
-          950: '#11352f',
+          50: '#F0F9F8',
+          100: '#DBF1EC',
+          200: '#BBE2D9',
+          300: '#90CDC0',
+          400: '#7BCCBE', 
+          500: '#6FC7B9',
+          600: '#63C3B1', // Exact mint teal used in UI for primary actions
+          700: '#4EB7A3',
+          800: '#3D9E8B',
+          900: '#2A6359',
+          950: '#112E2A',
         },
         slate: {
           50: '#f8fafa',
@@ -58,7 +58,8 @@ export default {
           800: '#944b00',
           900: '#7a3e02',
           950: '#471f00',
-        }
+        },
+        background: '#F8FAFC', // Clean slate-50 matching the medical theme
       }
     },
   },
